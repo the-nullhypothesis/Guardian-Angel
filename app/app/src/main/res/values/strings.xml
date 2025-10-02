@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">GA Companion</string>
+
+    <string name="notifyTitle">Notification Title</string>
+    <string name="gpsNotifyMsg">Please enable location services for Bluetooth scanning.</string>
+    <string name="setting">Go to Settings</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="start_scan">Start Scan</string>
+    <string name="stop_scan">Stop Scan</string>
+    <string name="expand_search_settings">Expand Search Settings</string>
+    <string name="retrieve_search_settings">Collapse Search Settings</string>
+    <string name="connect_fail">Connection Failed</string>
+    <string name="active_disconnected">Disconnected</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="please_open_blue">Please turn on Bluetooth</string>
+    <string name="select_operation_type">Select Operation Type</string>
+    <string name="characteristic">Characteristic</string>
+    <string name="data_changed">Data changed:</string>
+    <string name="read">Read</string>
+    <string name="write">Write</string>
+    <string name="open_notification">Open Notification</string>
+    <string name="close_notification">Close Notification</string>
+    <string name="service_list">Service List</string>
+    <string name="characteristic_list">Characteristic List</string>
+    <string name="console">Control Console</string>
+    <string name="name">Device Broadcast Name:</string>
+    <string name="mac">MAC:</string>
+    <string name="service" translatable="false">Service</string>
+    <string name="type">Service Type (Primary Service)</string>
+    <string name="scan_setting">You can configure the conditions for scanning devices below; it can be empty.</string>
+    <string name="setting_name">Enter Bluetooth device broadcast name, separated by commas.</string>
+    <string name="setting_mac">Enter Bluetooth device MAC address.</string>
+    <string name="setting_uuid">Enter Bluetooth device UUID, separated by commas.</string>
+    <string name="input_hex">Please enter HEX format command.</string>
+    <string name="connect">Connect</string>
+    <string name="connected">Connected</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="enter">Enter Operation</string>
+    <string name="password">Password</string>
+    <string name="email">Email</string>
+    <string name="not_yet_registered_sign_up">Haven\'t registered yet? Sign Up</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="next">Next</string>
+    <string name="already_an_user_login">Already a user? Login</string>
+    <string name="age">Age</string>
+    <string name="height">Height</string>
+    <string name="weight">Weight</string>
+    <string name="heart_history">Heart History</string>
+    <string name="login">Login</string>
+    <string name="permission_denied">Permission denied. Please enable the required permissions in settings.</string>
+    <string name="send_data">Send Data</string>
+    <string name="go_back">Go Back</string>
+    <string name="api_string">API Test</string>
+    <string name="uuid">UUID: </string>
+    <string name="starting_scan">Starting Scan</string>
+    <string name="please_open_location">Please turn on Location</string>
+    <string name="log_out_button">log out button</string>
+    <string name="phone">Phone Number </string>
+    <string name="blood_sugar">Blood Sugar</string>
+    <string name="blood_pressure">Blood Pressure</string>
+    <string name="metadata">Metadata</string>
+    <string name="quit_button">quit</string>
+    <string name="phone_number">Phone Number</string>
+</resources>

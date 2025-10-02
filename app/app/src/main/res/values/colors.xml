@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#00072D</color>
+    <color name="colorPrimaryDark">#4E0707</color>
+    <color name="colorAccent">#FF5722</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="lavender">#8692f7</color>
+    <color name="red">#4E0707</color>
+    <color name="bkg">#9B9797</color>
+</resources>

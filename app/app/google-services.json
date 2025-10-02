@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "537358433568",
+    "firebase_url": "https://sb-flask-default-rtdb.firebaseio.com",
+    "project_id": "sb-flask",
+    "storage_bucket": "sb-flask.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:537358433568:android:ffe1772f7cd1ba27d7eb45",
+        "android_client_info": {
+          "package_name": "com.clj.blesample"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeDlpy-nfKfzvONjTfy7afUT9S_xct9ug"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:537358433568:android:bf813162819fbf9cd7eb45",
+        "android_client_info": {
+          "package_name": "com.example.myapplication"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeDlpy-nfKfzvONjTfy7afUT9S_xct9ug"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:537358433568:android:16b4d81f70cf78e7d7eb45",
+        "android_client_info": {
+          "package_name": "com.example.new_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeDlpy-nfKfzvONjTfy7afUT9S_xct9ug"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,31 @@
+Query ,Model chosen by tiering ,Token Estimate,Cost for chosen model,Total cost for chosen model  + 4o,Cost for o1,Cost difference,,,,,
+What foods are best for hydration during fasting?,o1-2024-12-17,12.25,0.00018375,0.0001839,0.00018375,-0.00000015,,,,,
+How can I monitor my hydration levels effectively?,o1-2024-12-17,12.5,0.0001875,0.00018765,0.0001875,-0.00000015,,,,cost for o1 ,0.000015
+How can I ensure my SpO2 levels remain stable during physical activities?,o1-2024-12-17,18.25,0.00027375,0.0002739,0.00027375,-0.00000015,,,,cost for o3,0.0000011
+Tell me something that would help with calcium intake,o3-mini-2025-01-31,13.25,0.000014575,0.000014725,0.00019875,0.000184025,,,,cost for 4o mini,0.00000015
+What specific dietary changes can I make to complement my exercise routine?,gpt-4o-mini,18.75,0.0000028125,0.0000029625,0.00028125,0.0002782875,,,,cost for 4,0.00001
+How old my data,gpt-4o-mini,3.75,0.0000005625,0.0000007125,0.00005625,0.0000555375,,,,,
+What are some exercises I can do while sitting?,gpt-4o-mini,11.75,0.0000017625,0.0000019125,0.00017625,0.0001743375,,,,Sum of total cost for prccessing all queries using chosen model ,0.0024480625
+Can you remind me at 11 am to drink water,gpt-4o-mini,10.25,0.0000015375,0.0000016875,0.00015375,0.0001520625,,,,Sum of cost for processing all queries using o1 ,0.00563625
+Can you help me set up the app for tracking my vital signs?,gpt-4o-mini,14.75,0.0000022125,0.0000023625,0.00022125,0.0002188875,,,,Sum of cost difference ,0.0031881875
+"My hands start shaking when heart beat gets too high, feels like heart will come out. What to do",gpt-4o-mini,24,0.0000036,0.00000375,0.00036,0.00035625,,,,,
+Also tell me *only* about my body temprature,gpt-4o-mini,11,0.00000165,0.0000018,0.000165,0.0001632,,,,,
+"my name is shahzaib, my gender is male, my age is 21",gpt-4o-mini,13,0.00000195,0.0000021,0.000195,0.0001929,,,,,
+Do u think lebron is the greatest player ever,gpt-4o-mini,11.25,0.0000016875,0.0000018375,0.00016875,0.0001669125,,,,,
+tell me heart rate,gpt-4o-mini,4.5,0.000000675,0.000000825,0.0000675,0.000066675,,,,,
+How to improve my oxygen saturation levels,gpt-4o-mini,10.5,0.000001575,0.000001725,0.0001575,0.000155775,,,,,
+What is my heart rate now?,gpt-4o-mini,6.5,0.000000975,0.000001125,0.0000975,0.000096375,,,,,
+yes its night,gpt-4o-mini,3.25,0.0000004875,0.0000006375,0.00004875,0.0000481125,,,,,
+Plot heart rate,gpt-4-1106-preview,3.75,0.0000375,0.00003765,0.00005625,0.0000186,,,,,
+Create a graph of my vital sign data.,gpt-4-1106-preview,9.25,0.0000925,0.00009265,0.00013875,0.0000461,,,,,
+Can you examine my sleeping pattern?,gpt-4-1106-preview,9,0.00009,0.00009015,0.000135,0.00004485,,,,,
+And let me know at what times they were outside the normal range,gpt-4-1106-preview,16,0.00016,0.00016015,0.00024,0.00007985,,,,,
+Activity status is not running. It is stitting down. Do the analysis based on this new information,gpt-4-1106-preview,24.5,0.000245,0.00024515,0.0003675,0.00012235,,,,,
+What makes u think I have a fever answer with reference to my vitals,gpt-4-1106-preview,17,0.00017,0.00017015,0.000255,0.00008485,,,,,
+Generate a graph for this,gpt-4-1106-preview,6.25,0.0000625,0.00006265,0.00009375,0.0000311,,,,,
+Give me an activity analysis in the form of a graph or chart,gpt-4-1106-preview,15,0.00015,0.00015015,0.000225,0.00007485,,,,,
+Give me graphs of all the vitals for last two days,gpt-4-1106-preview,12.5,0.000125,0.00012515,0.0001875,0.00006235,,,,,
+Give me the list of last hundred hearbeat readings and also attach the timestamp,gpt-4-1106-preview,20,0.0002,0.00020015,0.0003,0.00009985,,,,,
+"Let me know when my stress levels, heart rate is higher than average",gpt-4-1106-preview,17,0.00017,0.00017015,0.000255,0.00008485,,,,,
+give graphs for activity,gpt-4-1106-preview,6,0.00006,0.00006015,0.00009,0.00002985,,,,,
+Give me the list of last hundred hearbeat readings and also attach the timestamp,gpt-4-1106-preview,20,0.0002,0.00020015,0.0003,0.00009985,,,,,

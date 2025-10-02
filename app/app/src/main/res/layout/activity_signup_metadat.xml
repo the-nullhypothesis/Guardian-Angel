@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/sigup_metadata"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:background="@color/bkg"
+    tools:context=".signup_metadat">
+
+    <!-- Container for the form -->
+    <androidx.cardview.widget.CardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="30dp"
+        app:cardCornerRadius="30dp"
+        app:cardElevation="20dp">
+
+        <!-- Vertical layout for form elements -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:background="@drawable/custom_edittext">
+
+            <!-- Title text -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:text="@string/metadata"
+                android:textSize="26sp"
+                android:textAlignment="center"
+                android:textStyle="bold"
+                android:textColor="@color/red"/>
+
+            <!-- Age input -->
+            <EditText
+                android:id="@+id/signup_phone"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:autofillHints=""
+                android:background="@drawable/custom_edittext"
+                android:layout_marginTop="40dp"
+                android:inputType="phone"
+                android:padding="8dp"
+                android:hint="@string/phone"
+                android:drawablePadding="8dp"
+                android:textColor="@color/black"
+                android:textSize="15sp"
+                />
+
+            <EditText
+                android:id="@+id/signup_age"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/custom_edittext"
+                android:layout_marginTop="20dp"
+                android:padding="8dp"
+                android:hint="@string/age"
+                android:drawablePadding="8dp"
+                android:textColor="@color/black"
+                android:textSize="15sp"
+                android:inputType="number"
+                />
+
+            <!-- Height input -->
+            <EditText
+                android:id="@+id/signup_height"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/custom_edittext"
+                android:layout_marginTop="20dp"
+                android:padding="8dp"
+                android:hint="@string/height"
+                android:drawablePadding="8dp"
+                android:textColor="@color/black"
+                android:textSize="15sp"
+
+                />
+
+            <EditText
+                android:id="@+id/signup_weight"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/custom_edittext"
+                android:layout_marginTop="20dp"
+                android:padding="8dp"
+                android:hint="@string/weight"
+                android:drawablePadding="8dp"
+                android:textColor="@color/black"
+                android:textSize="15sp"
+                />
+
+            <EditText
+                android:id="@+id/signup_hearthistory"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/custom_edittext"
+                android:layout_marginTop="20dp"
+                android:padding="8dp"
+                android:hint="@string/heart_history"
+                android:drawablePadding="8dp"
+                android:textColor="@color/black"
+                android:textSize="15sp"
+                />
+            <EditText
+                android:id="@+id/signup_bloodsugar"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/custom_edittext"
+                android:layout_marginTop="20dp"
+                android:padding="8dp"
+                android:hint="@string/blood_sugar"
+                android:drawablePadding="8dp"
+                android:textColor="@color/black"
+                android:textSize="15sp"
+                />
+
+            <EditText
+                android:id="@+id/signup_bloodpressure"
+                android:layout_width="match_parent"
+                android:inputType="text"
+                android:layout_height="50dp"
+                android:background="@drawable/custom_edittext"
+                android:layout_marginTop="20dp"
+                android:padding="8dp"
+                android:hint="@string/blood_pressure"
+                android:drawablePadding="8dp"
+                android:textColor="@color/black"
+                android:textSize="15sp"
+                />
+
+            <!-- Signup button -->
+            <Button
+                android:id="@+id/signup_button"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="30dp"
+                android:backgroundTint="@color/red"
+                android:text="@string/sign_up"
+                android:textSize="18sp"
+                android:textColor="@color/white"
+                />
+
+        </LinearLayout>
+
+    </androidx.cardview.widget.CardView>
+
+</LinearLayout>

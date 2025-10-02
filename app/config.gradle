@@ -1,0 +1,15 @@
+ext {
+    versionControl = [
+            versionCode: 240,
+            versonName : "2.4.0"
+    ]
+
+    android = [
+            minSdkVersion    : 23,
+            targetSdkVersion : 34,
+            compileSdkVersion: 34,
+            buildToolsVersion: "30.0.3",
+    ]
+
+}
+
