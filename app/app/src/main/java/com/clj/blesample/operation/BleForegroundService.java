@@ -59,11 +59,54 @@ import java.util.regex.Pattern;
 /** @noinspection FieldMayBeFinal, CallToPrintStackTrace , unused */
 public class BleForegroundService extends Service {
 
+    // --- BiquadFilter ---
+    private static class BiquadFilter {
+        private final double b0, b1, b2, a1, a2;
+        private double x1, x2, y1, y2; // filter state
+
+        BiquadFilter(double b0, double b1, double b2, double a1, double a2) {
+            this.b0 = b0; this.b1 = b1; this.b2 = b2;
+            this.a1 = a1; this.a2 = a2;
+            reset();
+        }
+
+        /** Process one sample and return the filtered output. */
+        double process(double x0) {
+            double y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+            x2 = x1; x1 = x0;
+            y2 = y1; y1 = y0;
+            return y0;
+        }
+
+        /** Clear internal state (call between non-contiguous data blocks). */
+        void reset() {
+            x1 = x2 = y1 = y2 = 0.0;
+        }
+    }
+
+    // --- Pre-computed filter coefficients ---
+    // 3 Hz low-pass  (PPG noise removal) - Fs = 31 Hz
+    private BiquadFilter lpFilterRed = new BiquadFilter(0.06381, 0.12762, 0.06381, -1.16937, 0.42462);
+    private BiquadFilter lpFilterIR  = new BiquadFilter(0.06381, 0.12762, 0.06381, -1.16937, 0.42462);
+
+    // 0.5–2.5 Hz band-pass (PPG heart-rate isolation) - Fs = 31 Hz
+    //   Stage 1: 0.5 Hz high-pass
+    private BiquadFilter bpHighRed = new BiquadFilter(0.93084, -1.86169, 0.93084, -1.85690, 0.86648);
+    private BiquadFilter bpHighIR  = new BiquadFilter(0.93084, -1.86169, 0.93084, -1.85690, 0.86648);
+    //   Stage 2: 2.5 Hz low-pass
+    private BiquadFilter bpLowRed  = new BiquadFilter(0.04680, 0.09360, 0.04680, -1.30176, 0.48895);
+    private BiquadFilter bpLowIR   = new BiquadFilter(0.04680, 0.09360, 0.04680, -1.30176, 0.48895);
+
+    // 0.2 Hz high-pass  (accelerometer DC / gravity removal) - Fs = 34.4 Hz
+    private BiquadFilter hpFilterX = new BiquadFilter(0.97450, -1.94901, 0.97450, -1.94835, 0.94966);
+    private BiquadFilter hpFilterY = new BiquadFilter(0.97450, -1.94901, 0.97450, -1.94835, 0.94966);
+    private BiquadFilter hpFilterZ = new BiquadFilter(0.97450, -1.94901, 0.97450, -1.94835, 0.94966);
+
     private static final String TAG = "MyBleForegroundService";
 //    private JSONObject collectedData = new JSONObject();
-    private StringBuilder collectedData = new StringBuilder();
+    private StringBuffer collectedData = new StringBuffer();
     private Handler handler = new Handler();
-    private final int PERIODIC_INTERVAL = 60 * 1000 * 1;
+    private final int PERIODIC_INTERVAL = 4 * 1000; // 4 seconds
     private final int SCAN_INTERVAL = 5 * 10; // 5 seconds for scanning
     private BleDevice bleDevice;
     private String phoneNumber;
@@ -229,8 +272,8 @@ public class BleForegroundService extends Service {
 
                             if (!receivedData.isEmpty()) {
                                 //Parsing receved data
-//                                boolean isNormal = isDataNormal(receivedData);
-                                boolean isNormal = true;
+                                boolean isNormal = isDataNormal(receivedData);
+//                                boolean isNormal = true;
                                 if (isNormal) {
                                     Log.d(TAG, "received data is normal");
 //                                    handler.post(() -> Toast.makeText(BleForegroundService.this, "Received data is normal", Toast.LENGTH_SHORT).show());
@@ -262,75 +305,45 @@ public class BleForegroundService extends Service {
 //    Data filter
 private boolean isDataNormal(String data) {
     try {
-
-        // Parse the received data as JSON
-        JSONObject jsonData = new JSONObject(data);
-
-        // Extract the message field
-        if (!jsonData.has("message")) {
-//            handler.post(() -> Toast.makeText(BleForegroundService.this, "Missing 'message' in received data", Toast.LENGTH_SHORT).show());
-            return false;
-        }
-
-        String message = jsonData.getString("message");
-        // Split the message into individual entries using the '!' delimiter
-        String[] entries = message.split("!");
-
-        for (String entry : entries) {
-            if (entry.trim().isEmpty()) {
-                continue; // Skip empty entries
-            }
-
-            // Parse each entry
-            String[] values = entry.split(",");
-            if (values.length < 7) { // Ensure all required fields are present
-                handler.post(() -> Toast.makeText(BleForegroundService.this, "Invalid data format in entry: " + entry, Toast.LENGTH_SHORT).show());
-                return false;
-            }
-
-            try {
-                // Extract individual values
-                int index = Integer.parseInt(values[0].trim());
-                int red = Integer.parseInt(values[1].trim());
-                int ir = Integer.parseInt(values[2].trim());
-                double temperature = Double.parseDouble(values[3].trim());
-                double x = Double.parseDouble(values[4].trim());
-                double y = Double.parseDouble(values[5].trim());
-                double z = Double.parseDouble(values[6].trim());
-
-                // Validate the extracted values
-                if (red < 9500 || red > 10500) {
-//                    handler.post(() -> Toast.makeText(BleForegroundService.this, "Red reading out of range at index " + index + ": " + red, Toast.LENGTH_SHORT).show());
-                    return false;
-                }
-
-                if (ir < 8500 || ir > 9500) {
-//                    handler.post(() -> Toast.makeText(BleForegroundService.this, "IR reading out of range at index " + index + ": " + ir, Toast.LENGTH_SHORT).show());
-                    return false;
-                }
-
-                if (temperature < 97.0 || temperature > 100.0) {
-//                    handler.post(() -> Toast.makeText(BleForegroundService.this, "Temperature out of range at index " + index + ": " + temperature, Toast.LENGTH_SHORT).show());
-                    return false;
-                }
-
-                if (Math.abs(x) > 10 || Math.abs(y) > 10 || Math.abs(z) > 10) {
-//                    handler.post(() -> Toast.makeText(BleForegroundService.this, "Accelerometer readings out of range at index " + index + ": [" + x + ", " + y + ", " + z + "]", Toast.LENGTH_SHORT).show());
-                    return false;
-                }
-
-            } catch (NumberFormatException e) {
-//                handler.post(() -> Toast.makeText(BleForegroundService.this, "Failed to parse numeric values in entry: " + entry, Toast.LENGTH_SHORT).show());
+        // 1. Check Accelerometer: A<index>,x,y,z
+        Pattern accelPattern = Pattern.compile("A\\d+,(-?\\d+\\.\\d*|\\d+),(-?\\d+\\.\\d*|\\d+),(-?\\d+\\.\\d*|\\d+)");
+        Matcher accelMatcher = accelPattern.matcher(data);
+        while (accelMatcher.find()) {
+            double x = Double.parseDouble(accelMatcher.group(1));
+            double y = Double.parseDouble(accelMatcher.group(2));
+            double z = Double.parseDouble(accelMatcher.group(3));
+            if (Math.abs(x) > 10 || Math.abs(y) > 10 || Math.abs(z) > 10) {
                 return false;
             }
         }
 
-        // All entries are valid
+        // 2. Check PPG (Red/IR): O<index>,red,ir
+        Pattern redIrPattern = Pattern.compile("O\\d+,(-?\\d+\\.\\d*|\\d+),(-?\\d+\\.\\d*|\\d+)");
+        Matcher redIrMatcher = redIrPattern.matcher(data);
+        while (redIrMatcher.find()) {
+            int red = (int) Double.parseDouble(redIrMatcher.group(1));
+            int ir = (int) Double.parseDouble(redIrMatcher.group(2));
+            if (red < 9500 || red > 10500) {
+                return false;
+            }
+            if (ir < 8500 || ir > 9500) {
+                return false;
+            }
+        }
+
+        // 3. Check Temperature: T<index>,ambient,body
+        Pattern tempPattern = Pattern.compile("T\\d+,(-?\\d+\\.\\d*|\\d+),(-?\\d+\\.\\d*|\\d+)");
+        Matcher tempMatcher = tempPattern.matcher(data);
+        while (tempMatcher.find()) {
+            double temperature = Double.parseDouble(tempMatcher.group(2));
+            if (temperature < 97.0 || temperature > 100.0) {
+                return false;
+            }
+        }
+
         return true;
-
-    } catch (JSONException e) {
-//        handler.post(() -> Toast.makeText(BleForegroundService.this, "Failed to parse received data: " + e.getMessage(), Toast.LENGTH_SHORT).show());
-        return false;
+    } catch (Exception e) {
+        return true; 
     }
 }
 
@@ -497,9 +510,9 @@ private boolean isDataNormal(String data) {
             String blockData = blockMatcher.group(1);
 
             // Initialize structures for parsed data
-            Map<Integer, Map<String, Double>> accelerometer = new HashMap<>();
-            Map<Integer, Map<String, Integer>> redIr = new HashMap<>();
-            Map<Integer, Map<String, Double>> temperature = new HashMap<>();
+            JSONObject accelerometer = new JSONObject();
+            JSONObject redIr = new JSONObject();
+            JSONObject temperature = new JSONObject();
 
             // Extract and store accelerometer values
             Pattern accelRegex = Pattern.compile(accelPattern);
@@ -510,11 +523,11 @@ private boolean isDataNormal(String data) {
                 double y = Double.parseDouble(accelMatcher.group(3));
                 double z = Double.parseDouble(accelMatcher.group(4));
 
-                Map<String, Double> values = new HashMap<>();
+                JSONObject values = new JSONObject();
                 values.put("x", x);
                 values.put("y", y);
                 values.put("z", z);
-                accelerometer.put(index, values);
+                accelerometer.put(String.valueOf(index), values);
             }
 
             // Extract and store Red and IR values
@@ -525,10 +538,10 @@ private boolean isDataNormal(String data) {
                 int red = Integer.parseInt(redIrMatcher.group(2));
                 int ir = Integer.parseInt(redIrMatcher.group(3));
 
-                Map<String, Integer> values = new HashMap<>();
+                JSONObject values = new JSONObject();
                 values.put("red", red);
                 values.put("ir", ir);
-                redIr.put(index, values);
+                redIr.put(String.valueOf(index), values);
             }
 
             // Extract and store temperature values
@@ -547,10 +560,10 @@ private boolean isDataNormal(String data) {
                 double calibratedAmbient = (ambientTemp * slopeAmbient) + interceptAmbient;
                 double calibratedBody = (bodyTemp * slopeBody) + interceptBody;
 
-                Map<String, Double> values = new HashMap<>();
+                JSONObject values = new JSONObject();
                 values.put("ambient", calibratedAmbient);
                 values.put("body", calibratedBody);
-                temperature.put(index, values);
+                temperature.put(String.valueOf(index), values);
             }
 
             // Combine results into a single JSON object
@@ -565,7 +578,78 @@ private boolean isDataNormal(String data) {
         return allBlocksData;
     }
 
+    // --- Digital filter pipeline ---
+    // Applies the three digital filters in-place to parsed sensor blocks:
+    //   • PPG (red / IR):  3 Hz LP → 0.5–2.5 Hz BP  (series cascade)
+    //   • Accelerometer:   0.2 Hz HP  (gravity removal)
+    private void applyFilters(List<JSONObject> blocks) {
+        for (JSONObject block : blocks) {
+            try {
+                // --- Reset filter state between non-contiguous blocks ---
+                lpFilterRed.reset(); lpFilterIR.reset();
+                bpHighRed.reset();   bpHighIR.reset();
+                bpLowRed.reset();    bpLowIR.reset();
+                hpFilterX.reset();   hpFilterY.reset(); hpFilterZ.reset();
 
+                // --- Filter PPG (red & IR) ---
+                Object redIrObj = block.opt("red_ir");
+                if (redIrObj instanceof JSONObject) {
+                    JSONObject redIrJson = (JSONObject) redIrObj;
+
+                    // Sort by index to ensure temporal order
+                    List<Integer> sortedKeys = new ArrayList<>();
+                    java.util.Iterator<String> keys = redIrJson.keys();
+                    while (keys.hasNext()) {
+                        sortedKeys.add(Integer.parseInt(keys.next()));
+                    }
+                    java.util.Collections.sort(sortedKeys);
+
+                    for (int idx : sortedKeys) {
+                        JSONObject vals = redIrJson.optJSONObject(String.valueOf(idx));
+                        if (vals == null) continue;
+
+                        // Red channel: 3 Hz LP → 0.5 Hz HP → 2.5 Hz LP
+                        double red = vals.optDouble("red");
+                        red = lpFilterRed.process(red);
+                        red = bpHighRed.process(red);
+                        red = bpLowRed.process(red);
+                        vals.put("red", (int) Math.round(red));
+
+                        // IR channel: same cascade
+                        double ir = vals.optDouble("ir");
+                        ir = lpFilterIR.process(ir);
+                        ir = bpHighIR.process(ir);
+                        ir = bpLowIR.process(ir);
+                        vals.put("ir", (int) Math.round(ir));
+                    }
+                }
+
+                // --- Filter accelerometer (X, Y, Z) ---
+                Object accelObj = block.opt("accelerometer");
+                if (accelObj instanceof JSONObject) {
+                    JSONObject accelJson = (JSONObject) accelObj;
+
+                    List<Integer> sortedKeys = new ArrayList<>();
+                    java.util.Iterator<String> keys = accelJson.keys();
+                    while (keys.hasNext()) {
+                        sortedKeys.add(Integer.parseInt(keys.next()));
+                    }
+                    java.util.Collections.sort(sortedKeys);
+
+                    for (int idx : sortedKeys) {
+                        JSONObject vals = accelJson.optJSONObject(String.valueOf(idx));
+                        if (vals == null) continue;
+
+                        vals.put("x", hpFilterX.process(vals.optDouble("x")));
+                        vals.put("y", hpFilterY.process(vals.optDouble("y")));
+                        vals.put("z", hpFilterZ.process(vals.optDouble("z")));
+                    }
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Filter error on block: " + e.getMessage());
+            }
+        }
+    }
 
     private void sendDataToApi() throws JSONException {
         if (collectedData.length() == 0) {
@@ -573,12 +657,20 @@ private boolean isDataNormal(String data) {
             return; // Exit the method if collectedData is empty
         }
 
-//        handler.post(() -> Toast.makeText(BleForegroundService.this, "Sending Data to Server" +collectedData.toString(), Toast.LENGTH_SHORT).show());
+        String dataToSend;
+        synchronized (this) {
+            int lastE = collectedData.lastIndexOf("--E");
+            if (lastE == -1) {
+                Log.d(TAG, "No complete block to send yet.");
+                return; 
+            }
+            int extractEnd = lastE + 3;
+            dataToSend = collectedData.substring(0, extractEnd);
+            collectedData.delete(0, extractEnd);
+        }
 
-//      Parse the collectedDataString and send the JSON to the server
-//        handler.post(() -> Toast.makeText(BleForegroundService.this, "Sending Data to Server", Toast.LENGTH_SHORT).show());
-
-        List<JSONObject> sensorDataList = parseSensorData(collectedData.toString());
+        List<JSONObject> sensorDataList = parseSensorData(dataToSend);
+        applyFilters(sensorDataList); // Apply digital filters (3 Hz LP + 0.5–2.5 Hz BP on PPG, 0.2 Hz HP on accel)
 
         // Create the nested JSON object
         JSONObject payload = new JSONObject();
@@ -605,12 +697,12 @@ private boolean isDataNormal(String data) {
         );
 
         Request request = new Request.Builder()
-                .url("https://simple-test-server.vercel.app/api") // Replace with your API URL
+                .url("https://simple-test-server.vercel.app/api")
                 .post(body)
                 .build();
 
         Request request2 = new Request.Builder()
-                .url("https://whatsapp-server-vugv.onrender.com/v1/sensors") // Replace with your API URL
+                .url("https://whatsapp-server-vugv.onrender.com/v1/sensors")
                 .post(body)
                 .build();
 
@@ -638,10 +730,8 @@ private boolean isDataNormal(String data) {
             public void onResponse(Call call, Response response) throws IOException {
                 if (response.isSuccessful()) {
                     counter += 1;
+                    // Data successfully sent
                     Log.d(TAG, "Data sent successfully, Response: " + response.body().string());
-//                    handler.post(() -> Toast.makeText(BleForegroundService.this, "cleared collected data", Toast.LENGTH_SHORT).show());
-                    collectedData = new StringBuilder(); // Clear the collected data on success
-//                    collectedData = new JSONObject(); // Clear the collected data on success
 //                    soundPool.play(soundId, 1, 1, 0, 0, 1); // Play the sound
                 } else {
 //                    handler.post(() -> Toast.makeText(BleForegroundService.this, "api response failed", Toast.LENGTH_SHORT).show());
