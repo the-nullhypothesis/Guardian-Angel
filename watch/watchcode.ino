@@ -5,7 +5,7 @@
 #include <Adafruit_ADXL345_U.h>
 #include <EEPROM.h>
 
-#define USER_ID "923224018296"
+#define USER_ID "000000000000"
 
 // MAX30105 Sensor Initialization
 DFRobot_MAX30102 sensor;
@@ -21,6 +21,14 @@ Adafruit_ADXL345_Unified accel = Adafruit_ADXL345_Unified(12345);
 #define BLUE_LED 10  // PB2 corresponds to digital pin 10 (blue)
 #define RED_LED 9    // PB1 corresponds to digital pin 9 (red)
 #define GREEN_LED 5  // PD5 corresponds to digital pin 5 (green)
+
+// NTC Thermistor Configuration (skin temperature)
+#define NTC_PIN A0            // Analog pin for NTC voltage divider
+#define NTC_SERIES_R 10000.0  // Series resistor value (ohms)
+#define NTC_NOMINAL_R 10000.0 // NTC resistance at 25°C (ohms)
+#define NTC_NOMINAL_T 298.15  // 25°C in Kelvin
+#define NTC_BETA 3950.0       // Beta coefficient of the NTC thermistor
+#define ADC_MAX 1023.0        // 10-bit ADC resolution
 
 // Variable to keep track of the current LED state
 int currentLED = 0;  // 0 for blue, 1 for red, 2 for green
@@ -100,6 +108,23 @@ void cycleLEDs(int i) {
   } else if (currentLED == 2) {
     analogWrite(GREEN_LED, i);
   }
+}
+
+// Read skin temperature from NTC thermistor via voltage divider on A0
+// Returns temperature in degrees Celsius using the Beta-parameter Steinhart-Hart equation
+float readNTCTemperature() {
+  int adcValue = analogRead(NTC_PIN);
+  if (adcValue == 0) return -999.0;  // Guard against division by zero
+
+  // Convert ADC reading to NTC resistance (assuming NTC is on the low side of the divider)
+  float resistance = NTC_SERIES_R * ((float)adcValue / (ADC_MAX - (float)adcValue));
+
+  // Steinhart-Hart Beta equation: 1/T = 1/T0 + (1/B) * ln(R/R0)
+  float steinhart = log(resistance / NTC_NOMINAL_R) / NTC_BETA;
+  steinhart += 1.0 / NTC_NOMINAL_T;
+  float temperatureC = (1.0 / steinhart) - 273.15;
+
+  return temperatureC;
 }
 
 void sendATCommandWithVerification(const String& command) {
@@ -195,6 +220,7 @@ void setup() {
 
   } else {
     Serial.println("ADXL345 initialized");
+    accel.setDataRate(ADXL345_DATARATE_50_HZ);  // Hardware rate ≥ software 34.4 Hz target
   }
   cycleLEDs();
 
@@ -208,78 +234,139 @@ void setup() {
   LEDsOff();
 }
 
-int counter = 0;
+// --- Sampling-rate configuration ---
+//   Accelerometer (ADXL345):  34.4 Hz  →  interval ≈ 29 070 µs
+//   PPG (MAX30102):           31   Hz  →  interval ≈ 32 258 µs
+//   Skin temperature (NTC):   1    Hz  →  interval = 1 000 ms
 
-struct dataSample {
-  long irValue;
-  long redValue;
-  float temprature;
-  float X;
-  float Y;
-  float Z;
-};
+#define PPG_INTERVAL_US       32258UL   // 1 000 000 / 31
+#define ACCEL_INTERVAL_US     29070UL   // 1 000 000 / 34.4
+#define TEMP_INTERVAL_MS      1000UL    // 1 Hz
+#define TRANSMIT_INTERVAL_MS  4000UL    // transmit every 4 s
 
-struct dataSample circularBuffer[50];
+#define PPG_BUFFER_SIZE   130
+#define ACCEL_BUFFER_SIZE 150
+#define TEMP_BUFFER_SIZE  10
 
-size_t head = 0;
-size_t tail = 0;
+struct PPGSample   { long irValue;       long redValue; };
+struct AccelSample { float X;  float Y;  float Z; };
+struct TempSample  { float ambientTemp;  float bodyTemp; };
+
+PPGSample   ppgBuffer[PPG_BUFFER_SIZE];
+size_t ppgHead = 0, ppgTail = 0;
+
+AccelSample accelBuffer[ACCEL_BUFFER_SIZE];
+size_t accelHead = 0, accelTail = 0;
+
+TempSample  tempBuffer[TEMP_BUFFER_SIZE];
+size_t tempHead = 0, tempTail = 0;
+
+unsigned long lastPPGMicros      = 0;
+unsigned long lastAccelMicros    = 0;
+unsigned long lastTempMillis     = 0;
+unsigned long lastTransmitMillis = 0;
 
 void loop() {
-  // cycleLEDs(50);
+  unsigned long nowUs = micros();
+  unsigned long nowMs = millis();
 
-  // Save the sensor data into the circular buffer
-  circularBuffer[head].irValue = sensor.getIR();
-  circularBuffer[head].redValue = sensor.getRed();
-  circularBuffer[head].temprature = sensor.readTemperatureC();
-  sensors_event_t event;
-  accel.getEvent(&event);
-  circularBuffer[head].X = event.acceleration.x;
-  circularBuffer[head].Y = event.acceleration.y;
-  circularBuffer[head].Z = event.acceleration.z;
+  // --- Always drain MAX30102 FIFO to prevent overflow ---
+  // Sensor runs at 100 Hz internally; we store only at 31 Hz below.
+  long latestIR  = sensor.getIR();
+  long latestRed = sensor.getRed();
 
-  // Update the head and tail of the circular buffer
-  head = (head + 1) % 50;
-  if (head == tail) {
-    tail = (tail + 1) % 50;  // Move tail forward if the buffer is full
+  // --- Store PPG sample at 31 Hz ---
+  if (nowUs - lastPPGMicros >= PPG_INTERVAL_US) {
+    lastPPGMicros += PPG_INTERVAL_US;
+    ppgBuffer[ppgHead].irValue  = latestIR;
+    ppgBuffer[ppgHead].redValue = latestRed;
+    ppgHead = (ppgHead + 1) % PPG_BUFFER_SIZE;
+    if (ppgHead == ppgTail) ppgTail = (ppgTail + 1) % PPG_BUFFER_SIZE;
   }
 
-  // Increment the counter and handle data transmission at intervals
-  counter++;
-  if (counter == 10) {
-    // for (int i = 0; i < 10; i++) {
-    //   cycleLEDs();
-    //   delay(100);
-    // }
+  // --- Read & store accelerometer at 34.4 Hz ---
+  if (nowUs - lastAccelMicros >= ACCEL_INTERVAL_US) {
+    lastAccelMicros += ACCEL_INTERVAL_US;
+    sensors_event_t event;
+    accel.getEvent(&event);
+    accelBuffer[accelHead].X = event.acceleration.x;
+    accelBuffer[accelHead].Y = event.acceleration.y;
+    accelBuffer[accelHead].Z = event.acceleration.z;
+    accelHead = (accelHead + 1) % ACCEL_BUFFER_SIZE;
+    if (accelHead == accelTail) accelTail = (accelTail + 1) % ACCEL_BUFFER_SIZE;
+  }
+
+  // --- Read & store skin temperature at 1 Hz ---
+  if (nowMs - lastTempMillis >= TEMP_INTERVAL_MS) {
+    lastTempMillis += TEMP_INTERVAL_MS;
+    tempBuffer[tempHead].ambientTemp = sensor.readTemperatureC();
+    tempBuffer[tempHead].bodyTemp    = readNTCTemperature();
+    tempHead = (tempHead + 1) % TEMP_BUFFER_SIZE;
+    if (tempHead == tempTail) tempTail = (tempTail + 1) % TEMP_BUFFER_SIZE;
+  }
+
+  // --- Periodic data transmission ---
+  if (nowMs - lastTransmitMillis >= TRANSMIT_INTERVAL_MS) {
     cycleLEDs();
     BTOn();
     delay(3000);
-    // Send all structs currently in the circular buffer via serial
-    size_t index = tail;
-    size_t transmission_counter = 0;
-    while (index != head) {
-      Serial.print(transmission_counter);
-      Serial.print(",");
-      Serial.print(circularBuffer[index].irValue);
-      Serial.print(",");
-      Serial.print(circularBuffer[index].redValue);
-      Serial.print(",");
-      Serial.print(circularBuffer[index].temprature);
-      Serial.print(",");
-      Serial.print(circularBuffer[index].X);
-      Serial.print(",");
-      Serial.print(circularBuffer[index].Y);
-      Serial.print(",");
-      Serial.print(circularBuffer[index].Z);
-      // Serial.write(31); // delimiter
-      Serial.print("!");
 
-      transmission_counter++;
-      index = (index + 1) % 50;
+    // Send all buffers using --S--/--E framed protocol
+    Serial.print("--S--");
+
+    // --- Accelerometer samples (A) ---
+    size_t idx = accelTail;
+    size_t tc  = 0;
+    while (idx != accelHead) {
+      Serial.print("A");  Serial.print(tc);  Serial.print(",");
+      Serial.print(accelBuffer[idx].X);  Serial.print(",");
+      Serial.print(accelBuffer[idx].Y);  Serial.print(",");
+      Serial.print(accelBuffer[idx].Z);
+      tc++;
+      idx = (idx + 1) % ACCEL_BUFFER_SIZE;
     }
-    counter = 0;  // Reset the counter after handling the data
-    delay(100);   // delay to ensure transmitted all data
+
+    // --- PPG samples (O) ---
+    idx = ppgTail;
+    tc  = 0;
+    while (idx != ppgHead) {
+      Serial.print("O");  Serial.print(tc);  Serial.print(",");
+      Serial.print(ppgBuffer[idx].redValue);  Serial.print(",");
+      Serial.print(ppgBuffer[idx].irValue);
+      tc++;
+      idx = (idx + 1) % PPG_BUFFER_SIZE;
+    }
+
+    // --- Temperature samples (T) ---
+    idx = tempTail;
+    tc  = 0;
+    while (idx != tempHead) {
+      Serial.print("T");  Serial.print(tc);  Serial.print(",");
+      Serial.print(tempBuffer[idx].ambientTemp);  Serial.print(",");
+      Serial.print(tempBuffer[idx].bodyTemp);
+      tc++;
+      idx = (idx + 1) % TEMP_BUFFER_SIZE;
+    }
+
+    Serial.print("--E");
+
+    // Mark all transmitted data as consumed
+    accelTail = accelHead;
+    ppgTail   = ppgHead;
+    tempTail  = tempHead;
+
+    delay(100);   // ensure all data is transmitted
     BTOff();
     LEDsOff();
+
+    // Reset timers to prevent catch-up burst after the ~3 s BT delay
+    nowUs = micros();
+    nowMs = millis();
+    lastPPGMicros      = nowUs;
+    lastAccelMicros    = nowUs;
+    lastTempMillis     = nowMs;
+    lastTransmitMillis = nowMs;
   }
+
   cycleLEDs(2);
 }
